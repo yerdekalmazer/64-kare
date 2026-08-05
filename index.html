@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>64 Kare — atın gördüğü satranç</title>
+<meta name="description" content="Altmış dört karede altmış dört bilgi. Yalnızca at hamlesiyle gezilir.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230c0c0c'/%3E%3Crect x='4' y='4' width='12' height='12' fill='%23dedad0'/%3E%3Crect x='16' y='16' width='12' height='12' fill='%23ff4425'/%3E%3C/svg%3E">
+</head>
+<body>
+
+<header class="hud">
+  <h1 class="hud__brand">64<span>KARE</span></h1>
+  <div class="hud__right">
+    <p class="hud__count" id="sayac" aria-live="polite">00<span>/64</span></p>
+    <button class="hud__btn" id="ses" aria-pressed="true">SES</button>
+    <button class="hud__btn" id="yeniden">YENİDEN</button>
+  </div>
+</header>
+
+<main class="stage">
+
+  <section class="boardzone" aria-label="Satranç tahtası">
+    <div class="boardframe">
+      <div class="board" id="tahta" role="grid" aria-label="64 kare"></div>
+      <svg class="trail" id="iz" viewBox="0 0 8 8" preserveAspectRatio="none" aria-hidden="true">
+        <polyline id="izCizgi" fill="none" stroke="var(--accent)" stroke-width="0.035"
+                  stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"></polyline>
+      </svg>
+      <div class="knight" id="at" aria-hidden="true">
+        <div class="knight__in">
+          <svg viewBox="0 0 100 100"><text x="50" y="50" text-anchor="middle" dominant-baseline="central">&#9822;&#xFE0E;</text></svg>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="panel" id="panel">
+    <div class="panel__inner" id="panelIc">
+      <p class="panel__eyebrow"><span class="sq">—</span><span class="cat">BAŞLANGIÇ</span></p>
+      <h2 class="panel__title">Bir kare seç.</h2>
+      <p class="panel__body">Tahtada taş yok, altmış dört bilgi var. Ama hiçbirine yürüyerek gidemezsin: buradaki tek gezinme biçimi at hamlesidir. İlk karen serbest — sonrasını at seçer.</p>
+      <p class="panel__note">Ziyaret ettiğin kareye bir daha dönemezsin.</p>
+    </div>
+  </aside>
+
+</main>
+
+<footer class="hint">
+  <p id="ipucu">Herhangi bir kareye tıkla · <span class="key">1</span>–<span class="key">8</span> tuşları olası hamleler · <span class="key">R</span> yeniden</p>
+</footer>
+
+<div class="veil" id="perde" hidden>
+  <div class="veil__card">
+    <p class="veil__eyebrow" id="perdeUst">ZUGZWANG</p>
+    <h2 class="veil__title" id="perdeBaslik">Yolun tıkandı.</h2>
+    <p class="veil__body" id="perdeMetin">Atın gidebileceği el değmemiş kare kalmadı.</p>
+    <div class="veil__acts">
+      <button class="btn btn--solid" id="perdeYeni">YENİDEN DENE</button>
+      <button class="btn" id="perdeSerbest">TAHTAYI SERBEST BIRAK</button>
+      <button class="btn" id="perdeIndir" hidden>İZİ İNDİR</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
