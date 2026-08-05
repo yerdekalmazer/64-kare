@@ -17,6 +17,8 @@
   <h1 class="hud__brand">64<span>KARE</span></h1>
   <div class="hud__right">
     <p class="hud__count" id="sayac" aria-live="polite">00<span>/64</span></p>
+    <p class="hud__time" id="sure" aria-label="geçen süre">0:00</p>
+    <button class="hud__btn" id="siralamaAc">SIRALAMA</button>
     <button class="hud__btn" id="ses" aria-pressed="true">SES</button>
     <button class="hud__btn" id="yeniden">YENİDEN</button>
   </div>
@@ -59,10 +61,22 @@
     <p class="veil__eyebrow" id="perdeUst">ZUGZWANG</p>
     <h2 class="veil__title" id="perdeBaslik">Yolun tıkandı.</h2>
     <p class="veil__body" id="perdeMetin">Atın gidebileceği el değmemiş kare kalmadı.</p>
+
+    <dl class="stats" id="perdeStat" hidden></dl>
+
+    <div class="save" id="kayitAlan" hidden>
+      <label class="save__lbl" for="isim">SIRALAMADAKİ ADIN</label>
+      <input class="save__inp" id="isim" type="text" maxlength="12" placeholder="—"
+             autocomplete="off" spellcheck="false">
+    </div>
+
+    <ol class="rank" id="siralamaList"></ol>
+
     <div class="veil__acts">
       <button class="btn btn--solid" id="perdeYeni">YENİDEN DENE</button>
       <button class="btn" id="perdeSerbest">TAHTAYI SERBEST BIRAK</button>
       <button class="btn" id="perdeIndir" hidden>İZİ İNDİR</button>
+      <button class="btn" id="perdeKapat" hidden>KAPAT</button>
     </div>
   </div>
 </div>

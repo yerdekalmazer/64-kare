@@ -16,14 +16,23 @@ const el = {
   ipucu:   document.getElementById('ipucu'),
   ses:     document.getElementById('ses'),
   yeniden: document.getElementById('yeniden'),
+  sure:    document.getElementById('sure'),
+  sirAc:   document.getElementById('siralamaAc'),
   perde:   document.getElementById('perde'),
   pUst:    document.getElementById('perdeUst'),
   pBaslik: document.getElementById('perdeBaslik'),
   pMetin:  document.getElementById('perdeMetin'),
+  pStat:   document.getElementById('perdeStat'),
+  kayit:   document.getElementById('kayitAlan'),
+  isim:    document.getElementById('isim'),
+  sirList: document.getElementById('siralamaList'),
   pYeni:   document.getElementById('perdeYeni'),
   pSerbest:document.getElementById('perdeSerbest'),
-  pIndir:  document.getElementById('perdeIndir')
+  pIndir:  document.getElementById('perdeIndir'),
+  pKapat:  document.getElementById('perdeKapat')
 };
+
+const DEPO = { sir: 'kare64.siralama', ad: 'kare64.ad' };
 
 let kareler = [];        // DOM referansları, index 0..63
 let ziyaret = [];        // sırayla gezilen index'ler
@@ -32,6 +41,10 @@ let konum = null;        // atın bulunduğu index
 let acikOlanlar = [];    // o an gidilebilecek index'ler
 let mod = 'opening';     // opening | playing | free
 let sesAcik = true;
+let t0 = null;           // turun başlangıç anı
+let tSon = 0;            // duran saatte geçen süre
+let tTimer = null;
+let sonKayitId = null;   // sıralamada bu turun satırı
 
 /* ---------------- yardımcılar ---------------- */
 
@@ -46,6 +59,95 @@ function atHedefleri(i){
     if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) out.push(nr * 8 + nc);
   }
   return out;
+}
+
+/* ---------------- saat ---------------- */
+
+function sureMs(){
+  if (t0 === null) return 0;
+  return tTimer ? performance.now() - t0 : tSon;
+}
+
+function bicimSure(ms){
+  const s = Math.floor(ms / 1000);
+  return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+}
+
+function sureYaz(){
+  el.sure.textContent = bicimSure(sureMs());
+  el.sure.classList.toggle('tick', tTimer !== null);
+}
+
+function sureBaslat(){
+  t0 = performance.now(); tSon = 0;
+  clearInterval(tTimer);
+  tTimer = setInterval(sureYaz, 250);
+  sureYaz();
+}
+
+function sureDurdur(){
+  if (t0 !== null && tTimer) tSon = performance.now() - t0;
+  clearInterval(tTimer); tTimer = null;
+  sureYaz();
+}
+
+function sureSifirla(){
+  clearInterval(tTimer); tTimer = null;
+  t0 = null; tSon = 0;
+  sureYaz();
+}
+
+/* ---------------- sıralama (tarayıcıda saklanır) ---------------- */
+
+function skorlariAl(){
+  try { const a = JSON.parse(localStorage.getItem(DEPO.sir) || '[]'); return Array.isArray(a) ? a : []; }
+  catch(e){ return []; }
+}
+
+function skorlariYaz(a){
+  a.sort((x, y) => (y.kare - x.kare) || (x.ms - y.ms));
+  try { localStorage.setItem(DEPO.sir, JSON.stringify(a.slice(0, 30))); } catch(e){}
+}
+
+function skorKaydet(){
+  const a = skorlariAl();
+  const kayit = {
+    id: Date.now(),
+    ad: (localStorage.getItem(DEPO.ad) || '').slice(0, 12),
+    kare: ziyaret.length,
+    ms: Math.round(sureMs()),
+    tam: ziyaret.length === 64 && mod !== 'free',
+    tarih: new Date().toISOString().slice(0, 10)
+  };
+  a.push(kayit);
+  skorlariYaz(a);
+  sonKayitId = kayit.id;
+  return kayit;
+}
+
+function siralamaCiz(){
+  const a = skorlariAl().slice(0, 10);
+  if (!a.length){
+    el.sirList.innerHTML = '<li class="rank__bos">Henüz kayıtlı tur yok.</li>';
+    return;
+  }
+  el.sirList.innerHTML = a.map((k, n) => `
+    <li class="${k.id === sonKayitId ? 'me' : ''} ${k.tam ? 'tam' : ''}">
+      <span>${String(n + 1).padStart(2, '0')}</span>
+      <span class="rank__ad">${k.ad ? escapeHtml(k.ad) : '—'}</span>
+      <span class="rank__gun">${k.tarih || ''}</span>
+      <span class="rank__kare">${k.kare}</span>
+      <span>${bicimSure(k.ms)}</span>
+    </li>`).join('');
+}
+
+function escapeHtml(s){
+  return s.replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+}
+
+function enIyi(){
+  const a = skorlariAl();
+  return a.length ? a[0] : null;
 }
 
 /* ---------------- ses (WebAudio, dosyasız) ---------------- */
@@ -106,6 +208,8 @@ function kur(){
   el.at.classList.remove('on');
   el.iz.setAttribute('points', '');
   el.perde.hidden = true;
+  sonKayitId = null;
+  sureSifirla();
   sayacYaz();
   ipucuYaz('Herhangi bir kareye tıkla · <span class="key">1</span>–<span class="key">8</span> tuşları olası hamleler · <span class="key">R</span> yeniden');
 
@@ -174,6 +278,7 @@ function konusla(i){
   const ilk = mod === 'opening';
   mod = (mod === 'free') ? 'free' : 'playing';
   document.body.classList.remove('opening');
+  if (ilk) sureBaslat();   // saat ilk kareyle başlar
 
   konum = i;
   ziyaret.push(i);
@@ -270,9 +375,24 @@ function ipucuYaz(html){ el.ipucu.innerHTML = html; }
 
 /* ---------------- perde ---------------- */
 
+/* sonuç perdesi: saati durdurur, turu sıralamaya yazar */
 function perdeAc(tip){
-  const rekor = Number(localStorage.getItem('kare64.rekor') || 0);
-  if (ziyaret.length > rekor) localStorage.setItem('kare64.rekor', ziyaret.length);
+  sureDurdur();
+  // serbest gezinti turu sıralamaya girmez: at kuralı bırakılmıştır
+  const gecerli = mod !== 'free';
+  const oncekiEnIyi = enIyi();
+  const kayit = gecerli
+    ? skorKaydet()
+    : { kare: ziyaret.length, ms: Math.round(sureMs()), tam: false, ad: '' };
+  const zirve = enIyi();
+  const rekorMu = gecerli && zirve && zirve.id === kayit.id && oncekiEnIyi !== null;
+
+  statYaz(kayit);
+  el.kayit.hidden = !gecerli;
+  el.isim.value = kayit.ad;
+  siralamaCiz();
+  el.pKapat.hidden = true;
+  el.pYeni.hidden = false;
 
   if (tip === 'tam'){
     const temiz = mod !== 'free';
@@ -286,10 +406,14 @@ function perdeAc(tip){
     el.pSerbest.hidden = true;
     sesKapanis([392, 587.33, 784]);
   } else {
-    el.pUst.textContent = 'ZUGZWANG';
+    el.pUst.textContent = rekorMu ? 'ZUGZWANG · YENİ REKOR' : 'ZUGZWANG';
     el.pBaslik.textContent = 'Yolun tıkandı.';
-    el.pMetin.innerHTML = `Atın gidebileceği el değmemiş kare kalmadı. <strong>${ziyaret.length}</strong> kare gezdin`
-      + (rekor && rekor > ziyaret.length ? ` — en iyin ${rekor}.` : ' — şimdilik en iyin bu.');
+    el.pMetin.innerHTML = 'Atın gidebileceği el değmemiş kare kalmadı. '
+      + (rekorMu
+          ? 'Ama bu tur şimdiye kadarki en iyin — sıralamanın başına geçti.'
+          : (oncekiEnIyi
+              ? `En iyi turun hâlâ <strong>${oncekiEnIyi.kare}</strong> kare, ${bicimSure(oncekiEnIyi.ms)}.`
+              : 'İlk turun sıralamaya yazıldı.'));
     el.pSerbest.hidden = false;
     sesKapanis([196, 155.56]);
   }
@@ -298,7 +422,40 @@ function perdeAc(tip){
   el.pYeni.focus();
 }
 
-function perdeKapat(){ el.perde.hidden = true; }
+/* istatistik şeridi */
+function statYaz(k){
+  const sn = k.ms / 1000;
+  const basi = k.kare > 1 ? (sn / k.kare) : 0;
+  el.pStat.innerHTML = `
+    <div><dt>KARE</dt><dd class="${k.tam ? 'hot' : ''}">${k.kare}<span style="color:var(--muted)">/64</span></dd></div>
+    <div><dt>SÜRE</dt><dd>${bicimSure(k.ms)}</dd></div>
+    <div><dt>KARE BAŞINA</dt><dd>${basi ? basi.toFixed(1) + '<span style="color:var(--muted)">sn</span>' : '—'}</dd></div>`;
+  el.pStat.hidden = false;
+}
+
+/* yalnız sıralama görünümü (oyunu bozmaz) */
+function siralamaAc(){
+  const z = enIyi();
+  el.pUst.textContent = 'KAYITLAR';
+  el.pBaslik.textContent = 'Sıralama';
+  el.pMetin.innerHTML = z
+    ? 'Önce gezilen kare sayısı, eşitlikte kısa süre kazanır. Kayıtlar bu tarayıcıda tutulur.'
+    : 'Henüz tamamlanmış tur yok. Bir tur bitirdiğinde buraya yazılır.';
+  el.pStat.hidden = true;
+  el.kayit.hidden = true;
+  el.pSerbest.hidden = true;
+  el.pIndir.hidden = true;
+  el.pYeni.hidden = true;
+  el.pKapat.hidden = false;
+  siralamaCiz();
+  el.perde.hidden = false;
+  el.pKapat.focus();
+}
+
+function perdeKapat(){
+  el.perde.hidden = true;
+  el.pYeni.hidden = false;
+}
 
 /* ---------------- izi indir ---------------- */
 
@@ -376,6 +533,17 @@ el.ses.addEventListener('click', () => {
 
 el.pYeni.addEventListener('click', kur);
 el.pIndir.addEventListener('click', izIndir);
+el.pKapat.addEventListener('click', perdeKapat);
+el.sirAc.addEventListener('click', siralamaAc);
+
+/* isim yazıldıkça bu turun sıralama satırı güncellenir */
+el.isim.addEventListener('input', () => {
+  const ad = el.isim.value.trim().slice(0, 12);
+  try { localStorage.setItem(DEPO.ad, ad); } catch(e){}
+  const a = skorlariAl();
+  const k = a.find(x => x.id === sonKayitId);
+  if (k){ k.ad = ad; skorlariYaz(a); siralamaCiz(); }
+});
 el.pSerbest.addEventListener('click', () => {
   mod = 'free';
   document.body.classList.add('free');
@@ -386,6 +554,9 @@ el.pSerbest.addEventListener('click', () => {
 });
 
 document.addEventListener('keydown', e => {
+  // isim yazarken kısayollar devre dışı (yoksa "r" turu sıfırlar)
+  const t = e.target;
+  if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
   if (e.key === 'Escape' && !el.perde.hidden){ perdeKapat(); return; }
   if (e.key === 'r' || e.key === 'R'){ kur(); return; }
   const n = parseInt(e.key, 10);

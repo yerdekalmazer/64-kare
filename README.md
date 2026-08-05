@@ -15,8 +15,20 @@ değer bir kompozisyon kalır; PNG olarak indirilebilir.
 - İlk kare serbest — sonrasını atın geometrisi seçer
 - Olası hamleler vurguyla ve `1`–`8` kısayollarıyla işaretlenir
 - Çıkış kalmazsa **Zugzwang** ekranı gelir; tur orada biter
-- `R` yeniden başlatır, en iyi skor tarayıcıda saklanır
+- `R` yeniden başlatır
 - Ses WebAudio ile üretilir, dosya yoktur
+
+## Süre ve sıralama
+
+Saat ilk kareyle başlar, tur bittiğinde durur. Biten her tur sıralamaya yazılır:
+
+- **Sıralama ölçütü:** önce gezilen kare sayısı, eşitlikte kısa süre
+- Sonuç ekranında kare / süre / kare başına ortalama gösterilir
+- İsim opsiyoneldir ve yazıldıkça sıralama satırına canlı işlenir
+- Kayıtlar `localStorage`'da tutulur (en iyi 30 saklanır, 10'u listelenir);
+  sunucu ya da hesap yoktur
+- Serbest gezinti turları sıralamaya girmez — at kuralı bırakılmıştır
+- Sıralama tabloya HUD'daki **SIRALAMA** düğmesinden her an açılır
 
 ## İçerik
 
