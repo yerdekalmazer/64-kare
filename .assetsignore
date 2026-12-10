@@ -1,0 +1,26 @@
+# Yayına çıkmaması gereken dosyalar (Cloudflare Workers static assets)
+.git
+.github
+.gitignore
+.assetsignore
+.DS_Store
+**/.DS_Store
+.wrangler
+.dev.vars*
+.env*
+node_modules
+wrangler.jsonc
+wrangler.json
+wrangler.toml
+package.json
+package-lock.json
+README.md
+icerik.md
+CLAUDE.md
+AGENTS.md
+.claude
+.mcp.json
+.vscode
+.idea
+CNAME
+CNAME.disabled
